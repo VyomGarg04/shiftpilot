@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
+from app.core.limiter import limiter
 from app.db.base import Base
 from app.db.seed import seed_initial_data
 from app.db.session import get_db
@@ -48,6 +49,8 @@ def db_session() -> Generator[Session, None, None]:
 
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
+    limiter.reset()
+
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
 

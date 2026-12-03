@@ -3,7 +3,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import IssueCategory
+from app.models.enums import IssueCategory, IssueStatus
 
 
 class IssueSourceRead(BaseModel):
@@ -86,6 +86,7 @@ class ExtractedIssueRead(BaseModel):
     uncertain_fields: list[str] | None = None
     is_carried_over: bool
     carried_over_count: int
+    unresolved_hours: float = 0.0
     resolution_notes: str | None = None
     resolved_at: datetime | None = None
     created_at: datetime
@@ -114,3 +115,34 @@ class IssueUpdateRequest(BaseModel):
     production_batch: str | None = Field(default=None, max_length=100)
     detection_timestamp: datetime | None = None
     mark_verified: bool = False
+
+
+class IssueAcknowledgeRequest(BaseModel):
+    comments: str | None = Field(default=None, max_length=2000)
+
+
+class IssueAssignRequest(BaseModel):
+    assigned_to_name: str = Field(min_length=2, max_length=150)
+
+
+class IssueCommentCreateRequest(BaseModel):
+    comment: str = Field(min_length=1, max_length=3000)
+
+
+class IssueStatusUpdateRequest(BaseModel):
+    status: IssueStatus
+    reason: str | None = Field(default=None, max_length=2000)
+    resolution_notes: str | None = Field(default=None, max_length=4000)
+
+
+class PendingAcknowledgementRead(BaseModel):
+    id: uuid.UUID
+    issue_id: uuid.UUID
+    handover_id: uuid.UUID
+    status: str
+    issue_code: str
+    title: str
+    category: str
+    priority: str
+    machine_asset_raw: str | None = None
+    created_at: datetime

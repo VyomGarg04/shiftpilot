@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -11,7 +12,9 @@ from app.models.enums import HandoverStatus, RoleName
 from app.models.factory import Shift
 from app.models.handover import Handover
 from app.schemas.handover import HandoverCreateRequest, HandoverRead
+from app.services.acknowledgement import create_pending_acknowledgements_for_handover
 from app.services.audit import record_audit_log
+from app.services.carryover import carry_over_unresolved_issues
 
 router = APIRouter(prefix="/handovers", tags=["Handovers"])
 
@@ -49,6 +52,7 @@ def create_handover(
         user_id=current_user.id,
         details={"shift_id": str(shift.id), "shift_name": shift.name},
     )
+    carry_over_unresolved_issues(db, target_handover=handover, user_id=current_user.id)
     db.commit()
 
     loaded = db.scalar(
@@ -119,4 +123,43 @@ def get_handover(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Handover not found.",
         )
+    return HandoverRead.model_validate(handover)
+
+
+@router.post("/{handover_id}/submit", response_model=HandoverRead)
+def submit_handover(
+    handover_id: uuid.UUID,
+    current_user: User = Depends(
+        require_roles(RoleName.OUTGOING_SUPERVISOR, RoleName.ADMIN)
+    ),
+    db: Session = Depends(get_db),
+) -> HandoverRead:
+    """Finalize and submit a shift handover, creating pending acks for Critical/High issues."""
+    handover = db.scalar(
+        select(Handover)
+        .options(joinedload(Handover.shift), joinedload(Handover.uploaded_files))
+        .where(Handover.id == handover_id)
+    )
+    if handover is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Handover not found.")
+    if handover.status in {HandoverStatus.SUBMITTED.value, HandoverStatus.ACKNOWLEDGED.value}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Handover has already been submitted.",
+        )
+
+    handover.status = HandoverStatus.SUBMITTED.value
+    handover.submitted_at = datetime.now(UTC)
+
+    acks = create_pending_acknowledgements_for_handover(db, handover=handover)
+    record_audit_log(
+        db,
+        entity_type="handover",
+        entity_id=handover.id,
+        action="handover_submitted",
+        user_id=current_user.id,
+        details={"pending_acknowledgements_created": len(acks)},
+    )
+    db.commit()
+    db.refresh(handover)
     return HandoverRead.model_validate(handover)
