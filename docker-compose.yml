@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shiftpilot-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shiftpilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shiftpilot_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-shiftpilot}
+    ports:
+      - "5432:5432"
+    volumes:
+      - shiftpilot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shiftpilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  shiftpilot_pgdata:
