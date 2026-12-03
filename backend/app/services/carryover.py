@@ -64,3 +64,4 @@ def compute_unresolved_hours(issue: ExtractedIssue) -> float:
         end_time = end_time.replace(tzinfo=UTC)
     delta = end_time - start_time
     return round(max(0.0, delta.total_seconds() / 3600.0), 2)
+

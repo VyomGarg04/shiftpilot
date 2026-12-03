@@ -128,3 +128,4 @@ def acknowledge_issue(
     db.commit()
     db.refresh(ack)
     return ack
+

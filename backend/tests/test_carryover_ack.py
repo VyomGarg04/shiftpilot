@@ -187,3 +187,4 @@ def test_shift_to_shift_carryover_preserves_id_history_and_no_duplicates(
         headers={"Authorization": f"Bearer {out_token}"},
     ).json()
     assert len(all_issues) == 2
+
