@@ -30,6 +30,7 @@ pnpm-debug.log*
 
 # Uploads & runtime artifacts
 backend/uploads/
+*.db
 *.log
 .DS_Store
 Thumbs.db

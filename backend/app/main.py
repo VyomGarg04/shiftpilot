@@ -8,10 +8,13 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 
 from app.api.v1.router import api_router
+import app.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.limiter import limiter
 from app.core.logging import setup_logging
-from app.db.session import SessionLocal
+from app.db.base import Base
+from app.db.seed_presentation_demo import seed_presentation_demo
+from app.db.session import SessionLocal, engine
 
 settings = get_settings()
 setup_logging(settings.DEBUG)
@@ -22,6 +25,11 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI):
     """Initialize application resources on startup."""
     logger.info("Starting %s (%s)", settings.APP_NAME, settings.ENVIRONMENT)
+    if settings.DATABASE_URL.startswith("sqlite") and settings.ENVIRONMENT == "development":
+        Base.metadata.create_all(bind=engine)
+        with SessionLocal() as db:
+            seed_presentation_demo(db)
+        logger.info("Initialized local SQLite dev database and seeded presentation demo data.")
     yield
     logger.info("Shutting down %s", settings.APP_NAME)
 
