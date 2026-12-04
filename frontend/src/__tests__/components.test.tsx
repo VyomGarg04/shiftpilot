@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badge";
+import { AppShell } from "@/components/layout/AppShell";
 import LoginPage from "@/app/login/page";
 import { AuthProvider } from "@/lib/auth";
 
@@ -37,5 +38,17 @@ describe("SHIFT PILOT UI Components", () => {
     expect(screen.getByLabelText("Work Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign In" })).toBeInTheDocument();
+  });
+
+  it("prompts for authentication in AppShell when unauthenticated", () => {
+    render(
+      <AuthProvider>
+        <AppShell title="Operations Dashboard">
+          <div>Protected Content</div>
+        </AppShell>
+      </AuthProvider>
+    );
+    expect(screen.getByText("Authentication Required")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to Login" })).toBeInTheDocument();
   });
 });
